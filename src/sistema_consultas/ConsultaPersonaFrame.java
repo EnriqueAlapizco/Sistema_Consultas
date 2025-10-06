@@ -4,95 +4,69 @@
  */
 package sistema_consultas;
 
-
-
 import javax.swing.*;
-import java.awt.*;
-import java.awt.event.*;
+import javax.swing.table.DefaultTableModel;
 import java.util.List;
 
 public class ConsultaPersonaFrame extends JFrame {
-    private JTextField txtId;
-    private JTextField txtNombre;
-    private JTextArea txtTelefonos;
-    private JTextArea txtDirecciones;
-    private JButton btnBuscar;
-    private PersonaDAO dao;
+    private final PersonaService service;
+    private JTable tabla;
 
     public ConsultaPersonaFrame() {
-        dao = new PersonaDAO();
-        setTitle("Consulta de Persona");
-        setSize(400, 400);
-        setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+        this(new PersonaService());
+    }
+
+    public ConsultaPersonaFrame(PersonaService service) {
+        this.service = service;
+        initComponents();
+    }
+
+    private void initComponents() {
+        setTitle("Consulta de Personas");
+        setSize(600, 400);
+        setLayout(null);
         setLocationRelativeTo(null);
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
 
-        JPanel panel = new JPanel(new BorderLayout(5,5));
-        JPanel topPanel = new JPanel(new GridLayout(2,2,5,5));
+        tabla = new JTable();
+        JScrollPane scroll = new JScrollPane(tabla);
+        scroll.setBounds(20, 20, 550, 280);
+        add(scroll);
 
-        topPanel.add(new JLabel("ID de la persona:"));
-        txtId = new JTextField();
-        topPanel.add(txtId);
+        JButton btnVolver = new JButton("Volver");
+        btnVolver.setBounds(240, 320, 100, 30);
+        add(btnVolver);
 
-        btnBuscar = new JButton("Buscar");
-        topPanel.add(new JLabel());
-        topPanel.add(btnBuscar);
+        cargarPersonas();
 
-        panel.add(topPanel, BorderLayout.NORTH);
-
-        JPanel centerPanel = new JPanel(new GridLayout(3,1,5,5));
-        txtNombre = new JTextField();
-        txtNombre.setEditable(false);
-        txtTelefonos = new JTextArea();
-        txtTelefonos.setEditable(false);
-        txtDirecciones = new JTextArea();
-        txtDirecciones.setEditable(false);
-
-        centerPanel.add(labeledPanel("Nombre:", txtNombre));
-        centerPanel.add(labeledPanel("Teléfonos:", new JScrollPane(txtTelefonos)));
-        centerPanel.add(labeledPanel("Direcciones:", new JScrollPane(txtDirecciones)));
-
-        panel.add(centerPanel, BorderLayout.CENTER);
-        add(panel);
-
-        btnBuscar.addActionListener(e -> buscarPersona());
+        btnVolver.addActionListener(e -> volverMenu());
     }
 
-    private JPanel labeledPanel(String label, Component comp) {
-        JPanel p = new JPanel(new BorderLayout(5,5));
-        p.add(new JLabel(label), BorderLayout.NORTH);
-        p.add(comp, BorderLayout.CENTER);
-        return p;
-    }
+    private void cargarPersonas() {
+        List<Persona> personas = service.obtenerTodas(); // Método nuevo en PersonaService
 
-    private void buscarPersona() {
-        try {
-            int id = Integer.parseInt(txtId.getText().trim());
-            String[] datos = dao.obtenerPersonaBasicaPorId(id);
+        DefaultTableModel model = new DefaultTableModel(
+                new Object[]{"ID", "Nombre", "Teléfonos", "Direcciones"}, 0);
 
-            if (datos == null) {
-                JOptionPane.showMessageDialog(this, "No se encontró persona con ese ID");
-                txtNombre.setText("");
-                txtTelefonos.setText("");
-                txtDirecciones.setText("");
-                return;
-            }
-
-            txtNombre.setText(datos[0]);
-
-            // Cargar teléfonos
-            List<String> telefonos = dao.obtenerTelefonosPorPersona(id);
-            txtTelefonos.setText(String.join("\n", telefonos));
-
-            // Cargar direcciones
-            List<String> direcciones = dao.obtenerDireccionesPorPersona(id);
-            txtDirecciones.setText(String.join("\n", direcciones));
-
-        } catch (NumberFormatException ex) {
-            JOptionPane.showMessageDialog(this, "Ingresa un ID válido");
+        for (Persona p : personas) {
+            model.addRow(new Object[]{
+                    p.getId(),
+                    p.getNombre(),
+                    String.join(", ", p.getTelefonos()),
+                    obtenerNombresDirecciones(p)
+            });
         }
+
+        tabla.setModel(model);
     }
 
-    //public static void main(String[] args) {
-       // SwingUtilities.invokeLater(() -> new ConsultaPersonaFrame().setVisible(true));
-    //}
+    private String obtenerNombresDirecciones(Persona p) {
+        List<String> direcciones = service.obtenerDirecciones(p.getId());
+        return String.join("; ", direcciones);
+    }
+
+    private void volverMenu() {
+        new Sistema_Consultas().setVisible(true);
+        dispose();
+    }
 }

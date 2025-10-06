@@ -4,190 +4,156 @@
  */
 package sistema_consultas;
 
-
 import javax.swing.*;
-import java.awt.*;
-import java.awt.event.*;
-import java.util.*;
+import java.awt.event.ActionEvent;
+import java.util.ArrayList;
 import java.util.List;
 
 public class ModificarPersonaFrame extends JFrame {
-
-    private JTextField txtId, txtNombre, txtTelefono;
-    private JButton btnCargar, btnGuardar, btnAgregarTel, btnQuitarTel, btnAgregarDir, btnQuitarDir;
-    private DefaultListModel<String> modeloTelefonos = new DefaultListModel<>();
-    private JList<String> lstTelefonos = new JList<>(modeloTelefonos);
-
-    private DefaultListModel<DireccionItem> modeloDirecciones = new DefaultListModel<>();
-    private JList<DireccionItem> lstDirecciones = new JList<>(modeloDirecciones);
-    private JTextField txtDireccion;
-
-    private PersonaDAO dao = new PersonaDAO();
-
-    // Clase interna para manejar ID + calle
-    private static class DireccionItem {
-        int id;
-        String calle;
-        public DireccionItem(int id, String calle) { this.id = id; this.calle = calle; }
-        @Override public String toString() { return calle; }
-    }
+    private final PersonaService service;
+    private JComboBox<String> comboPersonas;
+    private JTextField txtNombre;
+    private JList<String> listTelefonos;
+    private JList<String> listDirecciones;
 
     public ModificarPersonaFrame() {
+        this(new PersonaService());
+    }
+
+    public ModificarPersonaFrame(PersonaService service) {
+        this.service = service;
+        initComponents();
+    }
+
+    private void initComponents() {
         setTitle("Modificar Persona");
-        setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
-        setLayout(new BorderLayout(10,10));
-
-        // Panel superior: ID + boton cargar
-        JPanel pnlArriba = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        pnlArriba.add(new JLabel("ID:"));
-        txtId = new JTextField(5);
-        pnlArriba.add(txtId);
-        btnCargar = new JButton("Cargar");
-        pnlArriba.add(btnCargar);
-        add(pnlArriba, BorderLayout.NORTH);
-
-        // Panel central: Nombre, telefonos y direcciones
-        JPanel pnlCentro = new JPanel(new GridBagLayout());
-        GridBagConstraints gbc = new GridBagConstraints();
-        gbc.insets = new Insets(5,5,5,5);
-        gbc.fill = GridBagConstraints.HORIZONTAL;
-
-        gbc.gridx=0; gbc.gridy=0; pnlCentro.add(new JLabel("Nombre:"), gbc);
-        gbc.gridx=1; gbc.gridy=0; txtNombre = new JTextField(20); pnlCentro.add(txtNombre, gbc);
-
-        // Telefonos
-        gbc.gridx=0; gbc.gridy=1; gbc.gridwidth=2;
-        JPanel pnlTel = new JPanel(new BorderLayout(5,5));
-        pnlTel.setBorder(BorderFactory.createTitledBorder("Teléfonos"));
-        JPanel pnlAddTel = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        txtTelefono = new JTextField(10);
-        btnAgregarTel = new JButton("Agregar");
-        btnQuitarTel = new JButton("Quitar");
-        pnlAddTel.add(txtTelefono); pnlAddTel.add(btnAgregarTel); pnlAddTel.add(btnQuitarTel);
-        pnlTel.add(pnlAddTel, BorderLayout.NORTH);
-        lstTelefonos.setVisibleRowCount(5);
-        pnlTel.add(new JScrollPane(lstTelefonos), BorderLayout.CENTER);
-        pnlCentro.add(pnlTel, gbc);
-
-        // Direcciones
-        gbc.gridy=2;
-        JPanel pnlDir = new JPanel(new BorderLayout(5,5));
-        pnlDir.setBorder(BorderFactory.createTitledBorder("Direcciones"));
-        JPanel pnlAddDir = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        txtDireccion = new JTextField(15);
-        btnAgregarDir = new JButton("Agregar");
-        btnQuitarDir = new JButton("Quitar");
-        pnlAddDir.add(txtDireccion); pnlAddDir.add(btnAgregarDir); pnlAddDir.add(btnQuitarDir);
-        pnlDir.add(pnlAddDir, BorderLayout.NORTH);
-        lstDirecciones.setVisibleRowCount(5);
-        pnlDir.add(new JScrollPane(lstDirecciones), BorderLayout.CENTER);
-        pnlCentro.add(pnlDir, gbc);
-
-        add(pnlCentro, BorderLayout.CENTER);
-
-        // Panel inferior: guardar
-        JPanel pnlAbajo = new JPanel(new FlowLayout(FlowLayout.RIGHT));
-        btnGuardar = new JButton("Guardar cambios");
-        pnlAbajo.add(btnGuardar);
-        add(pnlAbajo, BorderLayout.SOUTH);
-
-        // Listeners
-        btnCargar.addActionListener(e -> cargarDatos());
-        btnAgregarTel.addActionListener(e -> agregarTelefono());
-        btnQuitarTel.addActionListener(e -> quitarTelefono());
-        btnAgregarDir.addActionListener(e -> agregarDireccion());
-        btnQuitarDir.addActionListener(e -> quitarDireccion());
-        btnGuardar.addActionListener(e -> guardarCambios());
-
-        pack();
+        setSize(500, 400);
+        setLayout(null);
         setLocationRelativeTo(null);
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+
+        JLabel lblCombo = new JLabel("Seleccione persona:");
+        lblCombo.setBounds(20, 20, 150, 25);
+        add(lblCombo);
+
+        comboPersonas = new JComboBox<>();
+        comboPersonas.setBounds(180, 20, 250, 25);
+        add(comboPersonas);
+
+        JLabel lblNombre = new JLabel("Nombre:");
+        lblNombre.setBounds(20, 60, 100, 25);
+        add(lblNombre);
+
+        txtNombre = new JTextField();
+        txtNombre.setBounds(120, 60, 310, 25);
+        add(txtNombre);
+
+        JLabel lblTelefonos = new JLabel("Teléfonos:");
+        lblTelefonos.setBounds(20, 100, 100, 25);
+        add(lblTelefonos);
+
+        listTelefonos = new JList<>();
+        JScrollPane scrollTel = new JScrollPane(listTelefonos);
+        scrollTel.setBounds(120, 100, 310, 60);
+        add(scrollTel);
+
+        JLabel lblDirecciones = new JLabel("Direcciones:");
+        lblDirecciones.setBounds(20, 170, 100, 25);
+        add(lblDirecciones);
+
+        listDirecciones = new JList<>();
+        listDirecciones.setSelectionMode(ListSelectionModel.MULTIPLE_INTERVAL_SELECTION);
+        JScrollPane scrollDir = new JScrollPane(listDirecciones);
+        scrollDir.setBounds(120, 170, 310, 100);
+        add(scrollDir);
+
+        JButton btnCargar = new JButton("Cargar");
+        btnCargar.setBounds(50, 290, 100, 30);
+        add(btnCargar);
+
+        JButton btnGuardar = new JButton("Guardar");
+        btnGuardar.setBounds(180, 290, 100, 30);
+        add(btnGuardar);
+
+        JButton btnVolver = new JButton("Volver");
+        btnVolver.setBounds(310, 290, 100, 30);
+        add(btnVolver);
+
+        cargarComboPersonas();
+
+        btnCargar.addActionListener(this::onCargar);
+        btnGuardar.addActionListener(this::onGuardar);
+        btnVolver.addActionListener(e -> {
+            new Sistema_Consultas().setVisible(true);
+            dispose();
+        });
     }
 
-    private void cargarDatos() {
-        try {
-            int id = Integer.parseInt(txtId.getText().trim());
-            String[] datos = dao.obtenerPersonaBasicaPorId(id);
-            if (datos == null) {
-                JOptionPane.showMessageDialog(this, "No se encontró persona con ese ID");
-                return;
-            }
-            txtNombre.setText(datos[0]);
-
-            // Cargar teléfonos
-            modeloTelefonos.clear();
-            List<String> telefonos = dao.obtenerTelefonosPorPersona(id);
-            for (String t : telefonos) modeloTelefonos.addElement(t);
-
-            // Cargar direcciones
-            modeloDirecciones.clear();
-            List<String> direcciones = dao.obtenerDireccionesPorPersona(id);
-            // Aquí creamos DireccionItem con ID ficticio de -1 para nuevas
-            int cont = 1;
-            for (String dir : direcciones) modeloDirecciones.addElement(new DireccionItem(cont++, dir));
-
-        } catch (NumberFormatException ex) {
-            JOptionPane.showMessageDialog(this, "ID inválido");
+    private void cargarComboPersonas() {
+        comboPersonas.removeAllItems();
+        List<Persona> personas = service.obtenerTodas();
+        for (Persona p : personas) {
+            comboPersonas.addItem(p.getId() + " - " + p.getNombre());
         }
     }
 
-    private void agregarTelefono() {
-        String t = txtTelefono.getText().trim();
-        if (!t.isEmpty()) { modeloTelefonos.addElement(t); txtTelefono.setText(""); }
-    }
-
-    private void quitarTelefono() {
-        int idx = lstTelefonos.getSelectedIndex();
-        if (idx != -1) modeloTelefonos.remove(idx);
-    }
-
-    private void agregarDireccion() {
-        String d = txtDireccion.getText().trim();
-        if (!d.isEmpty()) { 
-            modeloDirecciones.addElement(new DireccionItem(-1, d)); 
-            txtDireccion.setText(""); 
+    private void onCargar(ActionEvent e) {
+        String seleccion = (String) comboPersonas.getSelectedItem();
+        if (seleccion == null) {
+            JOptionPane.showMessageDialog(this, "Seleccione una persona");
+            return;
         }
-    }
+        int id = Integer.parseInt(seleccion.split(" - ")[0]);
 
-    private void quitarDireccion() {
-        int idx = lstDirecciones.getSelectedIndex();
-        if (idx != -1) modeloDirecciones.remove(idx);
-    }
+        // Nombre
+        String[] nombreArr = service.obtenerPersonaBasica(id);
+        if (nombreArr != null) txtNombre.setText(nombreArr[0]);
 
-    private void guardarCambios() {
-    try {
-        int id = Integer.parseInt(txtId.getText().trim());
-        String nombre = txtNombre.getText().trim();
-
-        // Telefonos
-        List<String> telefonos = new ArrayList<>();
-        for (int i = 0; i < modeloTelefonos.size(); i++) {
-            telefonos.add(modeloTelefonos.get(i));
-        }
+        // Teléfonos
+        List<String> telefonos = service.obtenerTelefonos(id);
+        listTelefonos.setListData(telefonos.toArray(new String[0]));
 
         // Direcciones
-        List<Integer> direccionIds = new ArrayList<>();
-        List<String> nuevasDirecciones = new ArrayList<>();
-
-        for (int i = 0; i < modeloDirecciones.size(); i++) {
-            DireccionItem di = modeloDirecciones.get(i);
-            if (di.id > 0) {
-                direccionIds.add(di.id);
-            } else {
-                direccionIds.add(null);
-                nuevasDirecciones.add(di.calle);
+        List<String> direccionesPersona = service.obtenerDirecciones(id);
+        List<Object[]> todasDirecciones = service.obtenerTodasDirecciones();
+        String[] direccionesTodas = new String[todasDirecciones.size()];
+        List<Integer> seleccionIndices = new ArrayList<>();
+        for (int i = 0; i < todasDirecciones.size(); i++) {
+            Object[] dir = todasDirecciones.get(i);
+            direccionesTodas[i] = (String) dir[1];
+            if (direccionesPersona.contains(dir[1])) {
+                seleccionIndices.add(i);
             }
         }
-
-        boolean ok = dao.actualizarPersona(id, nombre, telefonos, direccionIds, nuevasDirecciones);
-        if (ok) JOptionPane.showMessageDialog(this, "Cambios guardados correctamente");
-        else JOptionPane.showMessageDialog(this, "No se pudieron guardar los cambios");
-
-    } catch (NumberFormatException ex) {
-        JOptionPane.showMessageDialog(this, "ID inválido");
+        listDirecciones.setListData(direccionesTodas);
+        int[] indices = seleccionIndices.stream().mapToInt(Integer::intValue).toArray();
+        listDirecciones.setSelectedIndices(indices);
     }
-}
 
-    //public static void main(String[] args) {
-        //SwingUtilities.invokeLater(() -> new ModificarPersonaFrame().setVisible(true));
-    //}
+    private void onGuardar(ActionEvent e) {
+        String seleccion = (String) comboPersonas.getSelectedItem();
+        if (seleccion == null) {
+            JOptionPane.showMessageDialog(this, "Seleccione una persona");
+            return;
+        }
+        int id = Integer.parseInt(seleccion.split(" - ")[0]);
+
+        String nombre = txtNombre.getText();
+        List<String> telefonos = List.of(listTelefonos.getSelectedValuesList().toArray(new String[0]));
+
+        // Convertir direcciones seleccionadas a IDs
+        List<Integer> direccionIds = new ArrayList<>();
+        List<Object[]> todasDirecciones = service.obtenerTodasDirecciones();
+        for (int i : listDirecciones.getSelectedIndices()) {
+            direccionIds.add((Integer) todasDirecciones.get(i)[0]);
+        }
+
+        boolean ok = service.actualizarPersona(id, nombre, telefonos, direccionIds);
+        if (ok) {
+            JOptionPane.showMessageDialog(this, "Persona actualizada correctamente");
+            cargarComboPersonas();
+        } else {
+            JOptionPane.showMessageDialog(this, "Error al actualizar la persona");
+        }
+    }
 }
